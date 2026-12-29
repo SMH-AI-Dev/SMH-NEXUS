@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from smh_nexus.core.database import NexusDatabase
 from smh_nexus.core.models import NexusEvent
@@ -16,7 +16,7 @@ def test_event_round_trip(tmp_path):
         source_type="manual",
         event_type="note.created",
         payload={"text": "نمونه فارسی", "approved": False},
-        occurred_at=datetime(2026, 12, 29, tzinfo=timezone.utc),
+        occurred_at=datetime(2026, 12, 29, tzinfo=UTC),
     )
 
     database.add_event(event)
