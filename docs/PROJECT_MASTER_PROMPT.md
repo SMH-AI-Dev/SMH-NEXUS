@@ -1,7 +1,7 @@
 # SMH NEXUS — Master Project Prompt
 
 **Project identity:** SMH NEXUS  
-**Product type:** Windows-first, local-first Personal AI Experience, Knowledge & Model Evolution Engine  
+**Product type:** Cross-platform-ready, local-first Personal AI Experience, Knowledge & Model Evolution Engine (Windows is the first supported platform)  
 **Repository:** https://github.com/SMH-AI-Dev/SMH-NEXUS  
 **Owner / About identity:** Seyed Mehdi Hosseini — Computer Software Engineer and AI Specialist
 
@@ -29,13 +29,13 @@ The scope must remain broad and domain-independent. Software engineering is an i
 10. No unsupported claims: distinguish observed facts, inferred events, synthetic data and human-verified results.
 11. Extensibility: new sources must be added through adapters/plugins without rewriting the core.
 12. Reliability: bounded queues, recoverable failures, migrations, backups, structured logs and tests.
-13. Accessibility and localization: Persian (fa-IR) is the default UI language, with English support and correct RTL/LTR behavior.
+13. Localization: English is the primary/default product language. Persian (fa-IR) is a fully supported secondary locale with correct RTL layout, typography and bidirectional text. Keep all UI strings in a localization system; never hard-code user-facing text in widgets.
 14. Professional design: polished, restrained, information-dense UI; avoid childish styling and unnecessary decoration.
 15. No autonomous training on unreviewed data. Training eligibility must be explicit and auditable.
 
 ## 3. Target environment and known hardware
 
-Primary OS: Windows 11 Pro for Workstations.  
+Initial supported OS: Windows 11 Pro for Workstations. Architectural target: cross-platform core with OS-specific capabilities isolated behind platform interfaces, so macOS and Linux can be added in later releases without redesigning the domain model, event pipeline or adapter contract.  
 Known workstation: Intel Xeon 11885, 64 GB system RAM, NVIDIA RTX A3000 Laptop GPU with 6 GB VRAM.  
 Existing local inference tools: Ollama and LM Studio.
 
@@ -47,7 +47,7 @@ Build the following independently testable modules:
 
 - **NEXUS Core:** lifecycle, configuration, permissions, service registry and orchestration.
 - **Source Registry:** records available sources, adapter status, scopes, permissions and health.
-- **Windows Intelligence Observer:** selected Windows Event Log channels, ETW providers, process metadata, performance counters, filesystem notifications and optional USN Journal integration. Do not enable invasive collection by default.
+- **Operating-System Adapters:** platform-specific, opt-in observers. On Windows, selected Windows Event Log channels, ETW providers, process metadata, performance counters, filesystem notifications and optional USN Journal integration. On future macOS/Linux releases, use their documented native equivalents. OS logs are only one source family among many; they are never the primary source of semantic agent activity and never replace dedicated application/agent adapters. Do not enable invasive collection by default.
 - **Agent Observer:** adapters for local and desktop agents, using official APIs, documented hooks, export formats, local history/logs or user-approved integrations.
 - **Code/Workspace Observer:** workspace file events, Git metadata, diffs, terminal/task output and test/build results, only in explicitly selected workspaces.
 - **Browser Observer:** companion Chromium extension. Capture only user-authorized sites and selected content. Support manual save and import/export. Do not bypass site access controls, authentication boundaries, CSP, or service terms.
@@ -68,13 +68,13 @@ Build the following independently testable modules:
 Use these as defaults, not as dogma. Validate compatibility before adding dependencies:
 
 - Python 3.11+ for core services.
-- PySide6 for the Windows desktop UI.
+- PySide6 for the desktop UI, behind a UI/platform boundary. Validate packaging and native integration separately for each supported OS.
 - SQLite for initial local metadata/event store, with schema migrations.
 - DuckDB and/or Polars for analytical processing.
 - JSONL and Parquet for dataset interchange.
 - Qdrant local mode or another replaceable vector-store abstraction for semantic retrieval.
 - OpenTelemetry-compatible event/trace concepts where useful.
-- Windows Event Log / ETW / documented Windows APIs for OS observations.
+- Platform-specific documented OS APIs: Windows Event Log / ETW on Windows, with future macOS/Linux equivalents behind separate adapters. Treat OS telemetry as contextual evidence, not a substitute for application-level adapters.
 - Chrome/Chromium Manifest V3 extension for browser capture.
 - Ollama and OpenAI-compatible local endpoints for inference adapters.
 - Hugging Face Datasets, PEFT, TRL and PyTorch for optional data/training workflows.
@@ -135,7 +135,11 @@ Use a layered approach:
 
 Never equate more data with better data. Avoid training on failed, contradictory, low-quality or unlicensed records without explicit labeling and a defined purpose. Keep evaluation sets separate from training data to prevent leakage.
 
-## 9. Agent and source adapter contract
+## 9. Source hierarchy and adapter strategy
+
+NEXUS must be multi-source by design. No single collector is the central truth source. Dedicated adapters for AI agents and applications are the preferred route for semantic content (conversations, tool calls, task state and outcomes) when official/documented access is available. Browser integrations, workspace integrations, explicit imports/manual capture and OS-level signals complement those adapters. Windows Event Log and ETW are optional contextual sources only: useful for process/service/system events, but not a replacement for an agent adapter and never the default/primary data feed. Every source has independent enablement, scopes, health, retention and training-use permissions.
+
+## 10. Agent and source adapter contract
 
 Each adapter must expose a consistent lifecycle and capability description:
 
@@ -153,7 +157,7 @@ Adapters must declare whether they can collect metadata, text, tool calls, file 
 
 Prefer, in order: official APIs; documented extension points; supported local logs/history; user-exported data; user-selected manual capture. UI automation or DOM extraction is a last-resort, opt-in adapter and must not bypass access restrictions.
 
-## 10. UI requirements
+## 11. UI requirements
 
 Primary navigation:
 
@@ -183,7 +187,7 @@ About page must identify:
 
 Do not publish the owner's phone number in public project files unless explicitly requested.
 
-## 11. Development workflow and agent instructions
+## 12. Development workflow and agent instructions
 
 - Read this master prompt before beginning work and at the start of every implementation stage.
 - Save and maintain stage-specific implementation notes and decisions in the repository.
@@ -201,13 +205,13 @@ Do not publish the owner's phone number in public project files unless explicitl
 - Stop after the current stage and wait for explicit user direction before proceeding to the next stage.
 - If a requirement cannot be implemented safely or technically, explain why and propose a concrete alternative instead of silently omitting it.
 
-## 12. Stage plan
+## 13. Stage plan
 
-**Stage 1 — Foundation:** repository structure, Python package, configuration, SQLite schema/migrations, canonical event model, basic PySide6 desktop shell, About page, tests and Windows quick-start documentation.
+**Stage 1 — Foundation:** repository structure, Python package, configuration, SQLite schema/migrations, canonical event model, basic PySide6 desktop shell with English default and Persian RTL locale support, About page, tests and Windows quick-start documentation. Keep core modules independent of Windows-only APIs.
 
 **Stage 2 — Source registry and ingestion:** permission model, source registry, event bus/queue, adapter protocol, health and diagnostics.
 
-**Stage 3 — Windows observer:** opt-in process, selected Event Log, filesystem and performance observations; ETW only after measured need and careful provider selection.
+**Stage 3 — Operating-system adapters (Windows first):** implement opt-in process, selected Event Log, filesystem and performance observations; ETW only after measured need and careful provider selection. Preserve the cross-platform interface and document future macOS/Linux mappings. OS-level signals remain supplementary to agent/application adapters.
 
 **Stage 4 — Workspace and agent adapters:** Git/workspace observation and first documented local-agent integrations.
 
@@ -227,7 +231,7 @@ Do not publish the owner's phone number in public project files unless explicitl
 
 Stages may be refined as evidence is gathered, but preserve the mission, privacy guarantees and stage-by-stage verification discipline.
 
-## 13. Stage 1 acceptance criteria
+## 14. Stage 1 acceptance criteria
 
 Stage 1 is complete only when:
 
