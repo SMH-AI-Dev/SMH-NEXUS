@@ -1,4 +1,7 @@
-"""PySide6 desktop entry point for SMH NEXUS Stage 1."""
+"""PySide6 desktop entry point for SMH NEXUS Stage 1.
+
+English is the primary locale. Persian is available as an RTL secondary locale.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +12,7 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -24,78 +28,128 @@ from .core.database import NexusDatabase
 
 
 def app_data_dir() -> Path:
+    """Return the per-user local application data directory."""
     base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
     return base / "SMH-NEXUS"
 
 
-class NexusWindow(QMainWindow):
-    """Initial navigable desktop shell with honest Stage 1 status."""
+TRANSLATIONS = {
+    "en": {
+        "pages": [
+            ("Overview", "Overview"),
+            ("Live Activity", "Activity"),
+            ("Sources & Adapters", "Sources"),
+            ("Tasks & Sessions", "Tasks"),
+            ("Knowledge Graph", "Knowledge"),
+            ("Datasets", "Datasets"),
+            ("Training Lab", "Training Lab"),
+            ("Models", "Models"),
+            ("Privacy & Permissions", "Privacy"),
+            ("Settings", "Settings"),
+            ("About", "About"),
+        ],
+        "tagline": "Personal AI Experience & Knowledge Engine",
+        "local_status": "●  Local mode active\nCollection: disabled",
+        "welcome": "Welcome to SMH NEXUS. Turn permitted digital activity into structured experience, knowledge and auditable datasets.",
+        "events": "Stored events",
+        "sources": "Active sources",
+        "reviews": "Pending reviews",
+        "stage_notice": "Stage 1: local foundation and desktop shell. No observer or automatic collection is active in this build.",
+        "privacy": "All sources are disabled by default. Enabling a source requires explicit consent, a defined scope and a stated purpose. This build does not transmit data off-device.",
+        "planned": "This section is on the product roadmap and is not implemented yet. Its status is intentionally shown accurately.",
+        "about_title": "Personal AI Experience, Knowledge & Model Evolution Engine",
+        "language": "Language",
+    },
+    "fa": {
+        "pages": [
+            ("نمای کلی", "Overview"),
+            ("فعالیت زنده", "Activity"),
+            ("منابع و اتصال‌دهنده‌ها", "Sources"),
+            ("وظایف و نشست‌ها", "Tasks"),
+            ("نمودار دانش", "Knowledge"),
+            ("دیتاست‌ها", "Datasets"),
+            ("آزمایشگاه آموزش", "Training Lab"),
+            ("مدل‌ها", "Models"),
+            ("حریم خصوصی و مجوزها", "Privacy"),
+            ("تنظیمات", "Settings"),
+            ("درباره ما", "About"),
+        ],
+        "tagline": "موتور تجربه و دانش هوش مصنوعی شخصی",
+        "local_status": "●  حالت محلی فعال است\nجمع‌آوری داده: غیرفعال",
+        "welcome": "به SMH NEXUS خوش آمدید. فعالیت‌های مجاز دیجیتال را به تجربه، دانش و دیتاست‌های قابل ارزیابی تبدیل کنید.",
+        "events": "رویدادهای ذخیره‌شده",
+        "sources": "منابع فعال",
+        "reviews": "موارد در انتظار بازبینی",
+        "stage_notice": "مرحله ۱: هسته محلی و پوسته دسکتاپ. در این نسخه هیچ ناظر یا جمع‌آوری خودکاری فعال نیست.",
+        "privacy": "تمام منابع به‌صورت پیش‌فرض غیرفعال هستند. فعال‌سازی هر منبع به رضایت صریح، محدوده مشخص و هدف روشن نیاز دارد. در این نسخه داده‌ای از دستگاه خارج نمی‌شود.",
+        "planned": "این بخش در نقشه راه محصول قرار دارد و هنوز پیاده‌سازی نشده است. وضعیت آن به‌درستی نمایش داده می‌شود.",
+        "about_title": "موتور تجربه، دانش و تکامل مدل هوش مصنوعی شخصی",
+        "language": "زبان",
+    },
+}
 
-    PAGES = [
-        ("نمای کلی", "Overview"),
-        ("فعالیت‌ها", "Activity"),
-        ("منابع و ایجنت‌ها", "Sources"),
-        ("وظایف و نشست‌ها", "Tasks"),
-        ("دانش", "Knowledge"),
-        ("دیتاست‌ها", "Datasets"),
-        ("آزمایشگاه آموزش", "Training Lab"),
-        ("مدل‌ها", "Models"),
-        ("حریم خصوصی و مجوزها", "Privacy"),
-        ("تنظیمات", "Settings"),
-        ("درباره ما", "About"),
-    ]
+
+class NexusWindow(QMainWindow):
+    """Initial navigable desktop shell with English-first localization."""
 
     def __init__(self, database: NexusDatabase) -> None:
         super().__init__()
         self.database = database
+        self.locale = "en"
         self.setWindowTitle(f"SMH NEXUS  ·  v{__version__}")
         self.resize(1180, 760)
         self.setMinimumSize(900, 600)
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self._build_ui()
-        self._show_page(0)
+        self.apply_locale("en")
 
     def _build_ui(self) -> None:
         root = QWidget()
-        outer = QHBoxLayout(root)
-        outer.setContentsMargins(18, 18, 18, 18)
-        outer.setSpacing(16)
+        self.outer = QHBoxLayout(root)
+        self.outer.setContentsMargins(18, 18, 18, 18)
+        self.outer.setSpacing(16)
 
-        sidebar = QFrame()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(235)
-        side_layout = QVBoxLayout(sidebar)
-        brand = QLabel("SMH NEXUS")
-        brand.setObjectName("Brand")
-        subtitle = QLabel("موتور تجربه و تکامل هوش مصنوعی")
-        subtitle.setObjectName("Muted")
-        side_layout.addWidget(brand)
-        side_layout.addWidget(subtitle)
-        side_layout.addSpacing(20)
+        self.sidebar = QFrame()
+        self.sidebar.setObjectName("Sidebar")
+        self.sidebar.setFixedWidth(250)
+        side_layout = QVBoxLayout(self.sidebar)
+
+        self.brand = QLabel("SMH NEXUS")
+        self.brand.setObjectName("Brand")
+        self.tagline = QLabel()
+        self.tagline.setObjectName("Muted")
+        side_layout.addWidget(self.brand)
+        side_layout.addWidget(self.tagline)
+
+        self.language_label = QLabel()
+        self.language_combo = QComboBox()
+        self.language_combo.addItem("English", "en")
+        self.language_combo.addItem("فارسی", "fa")
+        self.language_combo.currentIndexChanged.connect(
+            lambda _index: self.apply_locale(self.language_combo.currentData())
+        )
+        language_row = QHBoxLayout()
+        language_row.addWidget(self.language_label)
+        language_row.addWidget(self.language_combo, 1)
+        side_layout.addLayout(language_row)
+        side_layout.addSpacing(14)
 
         self.navigation = QListWidget()
-        for title, _ in self.PAGES:
-            self.navigation.addItem(title)
         self.navigation.currentRowChanged.connect(self._show_page)
         side_layout.addWidget(self.navigation, 1)
 
-        status = QLabel("●  حالت محلی فعال است\nجمع‌آوری داده: غیرفعال")
-        status.setObjectName("Status")
-        side_layout.addWidget(status)
+        self.status = QLabel()
+        self.status.setObjectName("Status")
+        side_layout.addWidget(self.status)
 
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
+        self.content = QWidget()
+        content_layout = QVBoxLayout(self.content)
         content_layout.setContentsMargins(4, 0, 0, 0)
         self.stack = QStackedWidget()
         content_layout.addWidget(self.stack)
 
-        for title, key in self.PAGES:
-            self.stack.addWidget(self._make_page(title, key))
-
-        outer.addWidget(sidebar)
-        outer.addWidget(content, 1)
+        self.outer.addWidget(self.sidebar)
+        self.outer.addWidget(self.content, 1)
         self.setCentralWidget(root)
-        self.navigation.setCurrentRow(0)
 
         self.setStyleSheet("""
             QMainWindow, QWidget { background: #10151f; color: #e8edf5; font-family: 'Segoe UI'; font-size: 10pt; }
@@ -108,11 +162,37 @@ class NexusWindow(QMainWindow):
             QListWidget::item:selected { background: #263d5d; color: white; }
             QLabel#PageTitle { font-size: 22pt; font-weight: 650; }
             QLabel#Metric { font-size: 24pt; font-weight: 700; color: #f3f6fb; }
-            QPushButton { background: #315b8e; color: white; border: 0; border-radius: 7px; padding: 9px 14px; }
-            QPushButton:hover { background: #3d70ad; }
+            QComboBox { background: #202b3b; border: 1px solid #34445a; border-radius: 6px; padding: 6px; }
         """)
 
-    def _make_page(self, title: str, key: str) -> QWidget:
+    def apply_locale(self, locale: str) -> None:
+        """Rebuild localized navigation and page content."""
+        if locale not in TRANSLATIONS:
+            locale = "en"
+        self.locale = locale
+        text = TRANSLATIONS[locale]
+        direction = (
+            Qt.LayoutDirection.RightToLeft
+            if locale == "fa"
+            else Qt.LayoutDirection.LeftToRight
+        )
+        self.setLayoutDirection(direction)
+        self.language_label.setText(text["language"])
+        self.tagline.setText(text["tagline"])
+        self.status.setText(text["local_status"])
+
+        current_row = max(self.navigation.currentRow(), 0)
+        self.navigation.blockSignals(True)
+        self.navigation.clear()
+        self.stack.clear()
+        for title, key in text["pages"]:
+            self.navigation.addItem(title)
+            self.stack.addWidget(self._make_page(title, key, text))
+        self.navigation.blockSignals(False)
+        self.navigation.setCurrentRow(min(current_row, self.navigation.count() - 1))
+        self._show_page(self.navigation.currentRow())
+
+    def _make_page(self, title: str, key: str, text: dict[str, object]) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(14, 8, 14, 8)
@@ -121,18 +201,15 @@ class NexusWindow(QMainWindow):
         layout.addWidget(heading)
 
         if key == "Overview":
-            intro = QLabel(
-                "به SMH NEXUS خوش آمدید. این زیرساخت برای تبدیل فعالیت‌های مجاز "
-                "به تجربه، دانش و دیتاست‌های قابل ارزیابی طراحی شده است."
-            )
+            intro = QLabel(str(text["welcome"]))
             intro.setWordWrap(True)
             intro.setObjectName("Muted")
             layout.addWidget(intro)
             metrics = QHBoxLayout()
             for value, label in (
-                (str(self.database.count_events()), "رویداد ذخیره‌شده"),
-                ("0", "منبع فعال"),
-                ("0", "مورد در انتظار بازبینی"),
+                (str(self.database.count_events()), str(text["events"])),
+                ("0", str(text["sources"])),
+                ("0", str(text["reviews"])),
             ):
                 panel = QFrame()
                 panel.setObjectName("Panel")
@@ -145,17 +222,14 @@ class NexusWindow(QMainWindow):
                 panel_layout.addWidget(caption)
                 metrics.addWidget(panel)
             layout.addLayout(metrics)
-            notice = QLabel(
-                "مرحله ۱: هسته محلی و پوسته برنامه. هیچ ناظر یا جمع‌آوری خودکاری "
-                "در این نسخه فعال نیست."
-            )
+            notice = QLabel(str(text["stage_notice"]))
             notice.setWordWrap(True)
             notice.setObjectName("Muted")
             layout.addWidget(notice)
         elif key == "About":
             about = QLabel(
                 "<h2>SMH NEXUS</h2>"
-                "<p>Personal AI Experience, Knowledge &amp; Model Evolution Engine</p>"
+                f"<p>{text['about_title']}</p>"
                 "<p><b>Seyed Mehdi Hosseini</b><br/>"
                 "Computer Software Engineer and AI Specialist</p>"
                 '<p><a href="mailto:dev.smh.ai@gmail.com">dev.smh.ai@gmail.com</a></p>'
@@ -168,18 +242,11 @@ class NexusWindow(QMainWindow):
             about.setWordWrap(True)
             layout.addWidget(about)
         elif key == "Privacy":
-            note = QLabel(
-                "تمام منابع در ابتدا غیرفعال هستند. فعال‌سازی هر منبع، محدوده دسترسی "
-                "و هدف استفاده باید با رضایت صریح انجام شود. انتقال داده به بیرون "
-                "از دستگاه در این مرحله وجود ندارد."
-            )
+            note = QLabel(str(text["privacy"]))
             note.setWordWrap(True)
             layout.addWidget(note)
         else:
-            note = QLabel(
-                "این بخش در نقشه راه پروژه قرار دارد و هنوز پیاده‌سازی نشده است. "
-                "وضعیت آن در رابط کاربری عمداً به‌عنوان قابلیت آینده نمایش داده می‌شود."
-            )
+            note = QLabel(str(text["planned"]))
             note.setWordWrap(True)
             note.setObjectName("Muted")
             layout.addWidget(note)
