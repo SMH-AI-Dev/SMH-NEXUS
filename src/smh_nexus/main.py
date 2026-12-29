@@ -6,8 +6,8 @@ English is the primary locale. Persian is available as an RTL secondary locale.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
