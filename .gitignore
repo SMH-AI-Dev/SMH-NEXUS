@@ -1,0 +1,26 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.idea/
+.vscode/
+.DS_Store
+
+# Local databases and user data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.wal
+*.shm
+logs/
+.env
+.env.*
+!.env.example
