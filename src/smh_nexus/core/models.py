@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import json
 from typing import Any
 from uuid import uuid4
@@ -11,7 +11,7 @@ from uuid import uuid4
 
 def utc_now() -> datetime:
     """Return a timezone-aware UTC timestamp."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @dataclass(slots=True)
@@ -42,8 +42,8 @@ class NexusEvent:
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible representation."""
         data = asdict(self)
-        data["occurred_at"] = self.occurred_at.astimezone(timezone.utc).isoformat()
-        data["received_at"] = self.received_at.astimezone(timezone.utc).isoformat()
+        data["occurred_at"] = self.occurred_at.astimezone(UTC).isoformat()
+        data["received_at"] = self.received_at.astimezone(UTC).isoformat()
         return data
 
     def to_json(self) -> str:
@@ -51,7 +51,7 @@ class NexusEvent:
         return json.dumps(self.to_dict(), ensure_ascii=False, sort_keys=True)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "NexusEvent":
+    def from_dict(cls, data: dict[str, Any]) -> NexusEvent:
         """Build an event from a decoded record."""
         values = dict(data)
         for key in ("occurred_at", "received_at"):
