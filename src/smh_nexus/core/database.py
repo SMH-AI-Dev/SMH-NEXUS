@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+import json
 from pathlib import Path
 import sqlite3
-from typing import Iterable
 
 from .models import NexusEvent
 
@@ -92,9 +93,7 @@ class NexusDatabase:
                 """,
                 {
                     **data,
-                    "occurred_at": data["occurred_at"],
-                    "received_at": data["received_at"],
-                    "payload_json": __import__("json").dumps(
+                    "payload_json": json.dumps(
                         data["payload"], ensure_ascii=False, sort_keys=True
                     ),
                 },
@@ -108,37 +107,17 @@ class NexusDatabase:
             rows = connection.execute(
                 "SELECT * FROM events ORDER BY occurred_at DESC LIMIT ?", (limit,)
             ).fetchall()
+
         events: list[NexusEvent] = []
         for row in rows:
             record = dict(row)
-            record["payload"] = __import__("json").loads(record.pop("payload_json"))
-            events.append(
-                NexusEvent(
-                    event_id=record["event_id"],
-                    schema_version=record["schema_version"],
-                    occurred_at=__import__("datetime").datetime.fromisoformat(record["occurred_at"]),
-                    received_at=__import__("datetime").datetime.fromisoformat(record["received_at"]),
-                    source_id=record["source_id"],
-                    source_type=record["source_type"],
-                    event_type=record["event_type"],
-                    project_id=record["project_id"],
-                    task_id=record["task_id"],
-                    permission_scope=record["permission_scope"],
-                    content_classification=record["content_classification"],
-                    redaction_status=record["redaction_status"],
-                    confidence=record["confidence"],
-                    adapter_name=record["adapter_name"],
-                    adapter_version=record["adapter_version"],
-                    payload=record["payload"],
-                )
-            )
+            record["payload"] = json.loads(record.pop("payload_json"))
+            record["occurred_at"] = datetime.fromisoformat(record["occurred_at"])
+            record["received_at"] = datetime.fromisoformat(record["received_at"])
+            events.append(NexusEvent(**record))
         return events
 
     def count_events(self) -> int:
         with self._connect() as connection:
             row = connection.execute("SELECT COUNT(*) AS total FROM events").fetchone()
         return int(row["total"])
-
-    def close(self) -> None:
-        """Compatibility method; connections are scoped per operation."""
-        return None
