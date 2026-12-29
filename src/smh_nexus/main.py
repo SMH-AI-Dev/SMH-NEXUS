@@ -184,7 +184,10 @@ class NexusWindow(QMainWindow):
         current_row = max(self.navigation.currentRow(), 0)
         self.navigation.blockSignals(True)
         self.navigation.clear()
-        self.stack.clear()
+        while self.stack.count():
+            page = self.stack.widget(0)
+            self.stack.removeWidget(page)
+            page.deleteLater()
         for title, key in text["pages"]:
             self.navigation.addItem(title)
             self.stack.addWidget(self._make_page(title, key, text))
